@@ -55,7 +55,7 @@ export class OOps implements INodeType {
 
 		for (let i = 0; i < items.length; i++) {
 			try {
-				let result: IDataObject;
+				let result: IDataObject | IDataObject[];
 				if (resource === 'serviceRequest') {
 					result = await executeServiceRequest.call(this, operation, i);
 				} else if (resource === 'task') {
@@ -69,7 +69,13 @@ export class OOps implements INodeType {
 						{ itemIndex: i },
 					);
 				}
-				returnData.push({ json: result, pairedItem: { item: i } });
+				if (Array.isArray(result)) {
+					for (const row of result) {
+						returnData.push({ json: row, pairedItem: { item: i } });
+					}
+				} else {
+					returnData.push({ json: result, pairedItem: { item: i } });
+				}
 			} catch (error) {
 				if (this.continueOnFail()) {
 					returnData.push({

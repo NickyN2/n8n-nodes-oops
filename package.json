@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-oops",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "n8n community node for OOps — the N2 ITSM suite on Odoo. Provides nodes for Service Requests, Tasks and Approvals.",
 	"license": "MIT",
 	"homepage": "https://github.com/NickyN2/n8n-nodes-oops",
@@ -27,7 +27,7 @@
 		"lint": "n8n-node lint",
 		"lint:fix": "n8n-node lint --fix",
 		"release": "n8n-node release",
-		"prepublishOnly": "n8n-node prerelease"
+		"prepublishOnly": "npm run build && npm run lint"
 	},
 	"files": [
 		"dist"
