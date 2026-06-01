@@ -12,6 +12,7 @@ import {
 	readOne,
 	searchRead,
 } from '../shared/read';
+import { stampResumeUrlAndWait, waitFields } from '../shared/wait';
 
 const MODEL = 'itsm.request.task';
 const RESOURCE = 'task';
@@ -120,6 +121,9 @@ export const taskDescription: INodeProperties[] = [
 		description: 'Long-form description shown to the assignee',
 	},
 
+	// ============================ Wait for Completion ========================
+	...waitFields(RESOURCE, ['create']),
+
 	// ============================ Update / Start / MarkDone ==================
 	{
 		displayName: 'Record ID',
@@ -204,6 +208,11 @@ export async function executeTask(
 		const sequence = this.getNodeParameter('sequence', i, 10) as number;
 		const assigneeId = this.getNodeParameter('assigneeId', i, 0) as number;
 		const description = this.getNodeParameter('description', i, '') as string;
+		const waitForCompletion = this.getNodeParameter(
+			'waitForCompletion',
+			i,
+			false,
+		) as boolean;
 
 		const vals: IDataObject = {
 			request_id: requestId,
@@ -214,7 +223,13 @@ export async function executeTask(
 		if (description) vals.description = description;
 
 		const id = await odooExecuteKw<number>(this, MODEL, 'create', [vals]);
-		return { id, model: MODEL, request_id: requestId };
+		const out: IDataObject = { id, model: MODEL, request_id: requestId };
+		if (waitForCompletion) {
+			const maxWaitHours = this.getNodeParameter('maxWaitHours', i, 720) as number;
+			await stampResumeUrlAndWait(this, i, MODEL, id, maxWaitHours);
+			out.waiting = true;
+		}
+		return out;
 	}
 
 	if (operation === 'update') {

@@ -10,6 +10,7 @@ import {
 	parseFields,
 	searchRead,
 } from '../shared/read';
+import { stampResumeUrlAndWait, waitFields } from '../shared/wait';
 
 const MODEL = 'itsm.request.approval';
 const RESOURCE = 'approval';
@@ -86,6 +87,9 @@ export const approvalDescription: INodeProperties[] = [
 		description: 'Optional context displayed to the approver',
 	},
 
+	// ============================ Wait for Completion ========================
+	...waitFields(RESOURCE, ['ask']),
+
 	// ============================ Approve / Reject ===========================
 	{
 		displayName: 'Record ID',
@@ -135,6 +139,11 @@ export async function executeApproval(
 		const requestId = this.getNodeParameter('requestId', i) as number;
 		const approverId = this.getNodeParameter('approverId', i) as number;
 		const comment = this.getNodeParameter('comment', i, '') as string;
+		const waitForCompletion = this.getNodeParameter(
+			'waitForCompletion',
+			i,
+			false,
+		) as boolean;
 
 		const vals: IDataObject = {
 			request_id: requestId,
@@ -143,7 +152,18 @@ export async function executeApproval(
 		if (comment) vals.comment = comment;
 
 		const id = await odooExecuteKw<number>(this, MODEL, 'create', [vals]);
-		return { id, model: MODEL, request_id: requestId, approver_id: approverId };
+		const out: IDataObject = {
+			id,
+			model: MODEL,
+			request_id: requestId,
+			approver_id: approverId,
+		};
+		if (waitForCompletion) {
+			const maxWaitHours = this.getNodeParameter('maxWaitHours', i, 720) as number;
+			await stampResumeUrlAndWait(this, i, MODEL, id, maxWaitHours);
+			out.waiting = true;
+		}
+		return out;
 	}
 
 	if (operation === 'approve') {
